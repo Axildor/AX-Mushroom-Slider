@@ -21,7 +21,7 @@ same look.
 |---|---|
 | **Base** | Mushroom 5.3.0 |
 | **This release** | 5.3.0.2 |
-| **Licence** | MIT, inherited from Mushroom |
+| **Licence** | Apache-2.0, inherited from Mushroom |
 | **Install** | [HACS](https://hacs.xyz) custom repository, or manual (`mushroom.js`) |
 
 ---
@@ -293,5 +293,7 @@ tea:
 
 ## License
 
-MIT — inherited from [Mushroom](https://github.com/piitaya/lovelace-mushroom). See
-[LICENSE](LICENSE).
+Apache License 2.0 — inherited unchanged from
+[Mushroom](https://github.com/piitaya/lovelace-mushroom), which is Apache-2.0. The full
+text is in [LICENSE](LICENSE); keep the licence and attribution intact if you
+redistribute this.
