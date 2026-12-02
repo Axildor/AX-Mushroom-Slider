@@ -21,7 +21,7 @@ same look.
 | **Base** | Mushroom 5.3.0 (upstream) |
 | **This release** | 5.3.0.1 |
 | **Licence** | MIT, inherited from Mushroom |
-| **Install** | HACS custom repository, or manual (`mushroom.js`) |
+| **Install** | [HACS][hacs] custom repository, or manual (`mushroom.js`) |
 
 ---
 
@@ -279,9 +279,8 @@ tracker][mushroom-issues] is the right place, not this one.
 [piitaya-sponsor]: https://github.com/sponsors/piitaya
 [phisch]: https://github.com/phischdev/lovelace-mushroom-better-sliders
 [phischdev]: https://github.com/phischdev
-[home-assistant]: https://www.home-assistant.io/
 [ha-theme-docs]: https://www.home-assistant.io/integrations/frontend/#defining-themes
-[hacs]: https://hacs.xyz
 [ui-lovelace-minimalist]: https://ui-lovelace-minimalist.github.io/UI/
 [7ahang]: https://www.behance.net/gallery/88433905/Redesign-Smart-Home
+[home-assistant]: https://www.home-assistant.io/
 [card-mod-issue]: https://github.com/piitaya/lovelace-mushroom/issues/1366
