@@ -217,13 +217,20 @@ Everything else is upstream Mushroom, unmodified.
   snaps after you lift your finger.
 - The fill follows your finger even while Home Assistant's state is still catching up.
 
-### Tuning, per card, with card_mod
+### Tuning
 
-| variable | default | effect |
+These live in the theme layer, so they reach **every card that renders a slider**
+(brightness, colour temperature, volume, cover position/tilt, fan percentage, number,
+humidifier). Set them once in your theme and every slider obeys:
+
+| theme variable | default | effect |
 |---|---|---|
-| `--slider-speed` | `0.8` | value travel per unit of finger travel along the track. `1` = 1:1, `0.5` = twice as fine, `2` = twice as fast |
-| `--slider-tap` | `on` | set to `none` to disable the absolute tap (useful on a volume slider, where an accidental edge tap is loud) |
-| `--slider-threshold` | `10` | pixels of movement before a drag starts (upstream) |
+| `--mush-slider-speed` | `0.8` | value travel per unit of finger travel along the track. `1` = 1:1, `0.5` = twice as fine, `2` = twice as fast |
+| `--mush-slider-tap` | `on` | set to `none` to disable the absolute tap everywhere (an accidental edge tap on a volume slider is loud) |
+| `--mush-slider-threshold` | `10` | pixels of movement before a drag starts |
+
+Per-card override, when one card should differ from the rest — set `--slider-*`, not the
+`--mush-*` names, because these are inherited values:
 
 ```yaml
 card_mod:

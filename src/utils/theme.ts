@@ -73,6 +73,8 @@ export const themeVariables = css`
 
   /* Slider */
   --slider-threshold: var(--mush-slider-threshold);
+  --slider-speed: var(--mush-slider-speed);
+  --slider-tap: var(--mush-slider-tap);
 
   /* Input Number */
   --input-number-debounce: var(--mush-input-number-debounce);
