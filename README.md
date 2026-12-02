@@ -195,3 +195,53 @@ The design is inspired by [7ahang’s work][7ahang] on Behance and [Ui Lovelace 
 [7ahang]: https://www.behance.net/gallery/88433905/Redesign-Smart-Home
 [release-url]: https://github.com/piitaya/lovelace-mushroom/releases
 [weblate-url]: https://hosted.weblate.org/engage/mushroom/
+
+---
+
+## Better Sliders (fork)
+
+This fork of [Mushroom 5.3.0](https://github.com/piitaya/lovelace-mushroom) changes the
+shared slider component (`src/shared/slider.ts`) so that brightness, volume, cover,
+fan and number sliders can be **grabbed anywhere and slid**, instead of jumping to the
+point where the finger landed.
+
+Everything else is upstream Mushroom, unmodified.
+
+### Behaviour
+
+- **Pan = relative.** Touch down records the current value and where the finger landed;
+  moving applies the finger's *delta* to that value. Grabbing the middle of a slider no
+  longer jumps a light to 50% or a volume to half.
+- **Tap = absolute.** A clean tap still jumps to the tapped position.
+- **Committed on release**, not re-read from the release event - so the value no longer
+  snaps after you lift your finger.
+- The fill follows your finger even while Home Assistant's state is still catching up.
+
+### Tuning, per card, with card_mod
+
+| variable | default | effect |
+|---|---|---|
+| `--slider-speed` | `0.8` | value travel per unit of finger travel along the track. `1` = 1:1, `0.5` = twice as fine, `2` = twice as fast |
+| `--slider-tap` | `on` | set to `none` to disable the absolute tap (useful on a volume slider, where an accidental edge tap is loud) |
+| `--slider-threshold` | `10` | pixels of movement before a drag starts (upstream) |
+
+```yaml
+card_mod:
+  style: |
+    mushroom-slider {
+      --slider-speed: 0.4;
+      --slider-tap: none;
+    }
+```
+
+### Fixes carried in this fork
+
+- **Pointer ratio is measured against the track's own box** (`rect.width` on the slider
+  element) instead of `e.target.clientWidth`. Two bugs went with the old measurement:
+  `e.target` can be a descendant (whose box is not the track), and `clientWidth` is
+  reported in unzoomed layout pixels, so any card using CSS `zoom` made the ratio wrong
+  by exactly the zoom factor - which is what made a slider overshoot to 100%.
+- **A single pointer move can no longer cross more than 60% of the range**, so a bad
+  measurement cannot teleport a slider to max.
+- **Unmeasurable track** (zero width, card hidden mid-gesture) holds the last value
+  instead of dividing by zero.

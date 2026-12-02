@@ -12,20 +12,68 @@ import { classMap } from "lit/directives/class-map.js";
 import { styleMap } from "lit/directives/style-map.js";
 import "hammerjs";
 
-const getPercentageFromEvent = (e: HammerInput) => {
-  const x = e.center.x;
-  const offset = e.target.getBoundingClientRect().left;
-  const total = e.target.clientWidth;
-  return Math.max(Math.min(1, (x - offset) / total), 0);
+export const DEFAULT_SLIDER_THRESHOLD = 10;
+
+/**
+ * How far the value travels per unit of finger travel along the track.
+ * 1 = 1:1 (a full sweep of the track moves the value across the whole range),
+ * 0.8 = slightly finer than 1:1. Overridable per slider from card_mod with
+ * `--slider-speed`.
+ */
+export const DEFAULT_SLIDER_SPEED = 0.8;
+
+/**
+ * A single pointer move may never shift the value by more than this fraction of the
+ * range. Guards against a bad measurement (zero-width track, hidden card, a stray
+ * synthetic event) teleporting the value to max - which on a volume slider is loud.
+ * Real drags produce a few percent per event, nowhere near this.
+ */
+const MAX_STEP_FRACTION = 0.6;
+
+const getCssNumber = (element: any, name: string, fallback: number): number => {
+  if (!element) return fallback;
+  const raw = window.getComputedStyle(element).getPropertyValue(name);
+  const parsed = parseFloat(raw);
+  return isNaN(parsed) ? fallback : parsed;
 };
 
-export const DEFAULT_SLIDER_THRESHOLD = 10;
-const getSliderThreshold = (element: any): number | undefined => {
-  const thresholdValue = window
+export const getSliderThreshold = (element: any): number =>
+  getCssNumber(element, "--slider-threshold", DEFAULT_SLIDER_THRESHOLD);
+
+export const getSliderSpeed = (element: any): number =>
+  getCssNumber(element, "--slider-speed", DEFAULT_SLIDER_SPEED);
+
+/**
+ * Pointer position as a fraction of the track, clamped to 0..1, or undefined when the
+ * track cannot be measured.
+ *
+ * Measured against the track element's own box (`rect.width`) rather than
+ * `e.target.clientWidth`:
+ *  - `e.target` can be a descendant (Hammer resolves it from the source event), and a
+ *    descendant's box is not the track;
+ *  - `clientWidth` is reported in unzoomed layout pixels, so any card using CSS `zoom`
+ *    made the ratio wrong by exactly the zoom factor. `rect.width` follows the zoom.
+ */
+const getRatioFromEvent = (
+  e: HammerInput,
+  element: HTMLElement | undefined
+): number | undefined => {
+  if (!element) return undefined;
+  const rect = element.getBoundingClientRect();
+  if (!isFinite(rect.width) || rect.width < 1) return undefined;
+  const ratio = (e.center.x - rect.left) / rect.width;
+  if (!isFinite(ratio)) return undefined;
+  return Math.min(Math.max(ratio, 0), 1);
+};
+
+const isTapEnabled = (element: any): boolean => {
+  if (!element) return true;
+  const raw = window
     .getComputedStyle(element)
-    .getPropertyValue("--slider-threshold");
-  const threshold = parseFloat(thresholdValue);
-  return isNaN(threshold) ? DEFAULT_SLIDER_THRESHOLD : threshold;
+    .getPropertyValue("--slider-tap")
+    .trim()
+    .toLowerCase();
+  return raw !== "none" && raw !== "off" && raw !== "0";
 };
 
 @customElement("mushroom-slider")
@@ -56,6 +104,16 @@ export class SliderItem extends LitElement {
 
   @state() controlled: boolean = false;
 
+  /**
+   * Value shown while a gesture is in progress. Keeps the fill under the finger even
+   * when the entity's state (and therefore `value`) lags behind the service call.
+   */
+  @state() controlValue: number = 0;
+
+  private gestureStartValue: number = 0;
+
+  private gestureStartRatio: number = 0;
+
   valueToPercentage(value: number) {
     return (value - this.min) / (this.max - this.min);
   }
@@ -82,6 +140,37 @@ export class SliderItem extends LitElement {
   @query("#slider")
   private slider;
 
+  /**
+   * Keep the value inside min..max.
+   *
+   * No artificial floor above min: the light brightness control already passes
+   * `min=1` so dragging to the bottom dims the bulb instead of switching it off, while
+   * a volume slider needs to be able to reach 0 by dragging or by tapping the start of
+   * the track.
+   */
+  private clampToRange(value: number): number {
+    return Math.min(Math.max(value, this.min), this.max);
+  }
+
+  /** Value the current pointer position moves the slider to, or undefined if unmeasurable. */
+  private valueFromGesture(e: HammerInput): number | undefined {
+    const ratio = getRatioFromEvent(e, this.slider);
+    if (ratio === undefined) return undefined;
+
+    const range = this.max - this.min;
+    const speed = getSliderSpeed(this.slider);
+    const current = this.value ?? this.min;
+    let next =
+      this.gestureStartValue + range * (ratio - this.gestureStartRatio) * speed;
+
+    // No single move may cross more than MAX_STEP_FRACTION of the range.
+    const guard = range * MAX_STEP_FRACTION;
+    if (next > current + guard) next = current + guard;
+    if (next < current - guard) next = current - guard;
+
+    return this.clampToRange(next);
+  }
+
   setupListeners() {
     if (this.slider && !this._mc) {
       const threshold = getSliderThreshold(this.slider);
@@ -96,15 +185,24 @@ export class SliderItem extends LitElement {
 
       this._mc.add(new Hammer.Tap({ event: "singletap" }));
 
-      let savedValue;
-      this._mc.on("panstart", () => {
+      this._mc.on("panstart", (e) => {
         if (this.disabled) return;
         this.controlled = true;
-        savedValue = this.value;
+        this.gestureStartValue = this.value ?? this.min;
+        this.controlValue = this.gestureStartValue;
+        // Anchor the gesture where the finger landed. If the track cannot be measured
+        // at this instant, anchor it at the current value instead of at 0, so the first
+        // move cannot produce a huge delta.
+        this.gestureStartRatio =
+          getRatioFromEvent(e, this.slider) ??
+          this.valueToPercentage(this.gestureStartValue);
       });
       this._mc.on("pancancel", () => {
         this.controlled = false;
-        this.value = savedValue;
+        if (!this.disabled) {
+          this.value = this.gestureStartValue;
+          this.controlValue = this.gestureStartValue;
+        }
         this.dispatchEvent(
           new CustomEvent("current-change", {
             detail: {
@@ -115,24 +213,28 @@ export class SliderItem extends LitElement {
       });
       this._mc.on("panmove", (e) => {
         if (this.disabled) return;
-        const percentage = getPercentageFromEvent(e);
-        this.value = this.percentageToValue(percentage);
+        const next = this.valueFromGesture(e);
+        // Unmeasurable track: hold the last value rather than jumping anywhere.
+        if (next === undefined) return;
+        this.value = next;
+        this.controlValue = next;
         this.dispatchEvent(
           new CustomEvent("current-change", {
             detail: {
-              value: Math.round(this.value / this.step) * this.step,
+              value: Math.round(next / this.step) * this.step,
             },
           })
         );
       });
-      this._mc.on("panend", (e) => {
+      this._mc.on("panend", () => {
         this.controlled = false;
         if (!this.disabled) {
-          const percentage = getPercentageFromEvent(e);
-          // Prevent from input releasing on a value that doesn't lie on a step
+          // Commit what the drag actually produced. Re-reading the pointer on release is
+          // what makes a slider jump on lift.
           this.value =
-            Math.round(this.percentageToValue(percentage) / this.step) *
-            this.step;
+            Math.round(this.controlValue / this.step) * this.step;
+          this.value = this.clampToRange(this.value);
+          this.controlValue = this.value;
         }
         this.dispatchEvent(
           new CustomEvent("current-change", {
@@ -153,11 +255,17 @@ export class SliderItem extends LitElement {
 
       this._mc.on("singletap", (e) => {
         if (this.disabled) return;
-        const percentage = getPercentageFromEvent(e);
-        // Prevent from input selecting a value that doesn't lie on a step
-        this.value =
-          Math.round(this.percentageToValue(percentage) / this.step) *
-          this.step;
+        // Absolute jump to the tapped position. Disable per slider with
+        // `--slider-tap: none` where an accidental edge tap is unacceptable
+        // (a volume slider, for example).
+        if (!isTapEnabled(this.slider)) return;
+        const ratio = getRatioFromEvent(e, this.slider);
+        if (ratio === undefined) return;
+        this.value = Math.round(
+          this.clampToRange(this.percentageToValue(ratio)) / this.step
+        ) * this.step;
+        this.value = this.clampToRange(this.value);
+        this.controlValue = this.value;
         this.dispatchEvent(
           new CustomEvent("change", {
             detail: {
@@ -189,7 +297,9 @@ export class SliderItem extends LitElement {
           id="slider"
           class="slider"
           style=${styleMap({
-            "--value": `${this.valueToPercentage(this.value ?? 0)}`,
+            "--value": `${this.valueToPercentage(
+              this.controlled ? this.controlValue : this.value ?? 0
+            )}`,
           })}
         >
           <div class="slider-track-background"></div>
