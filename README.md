@@ -1,34 +1,50 @@
-# 🍄 Axildor Better Sliders
+[![GitHub Release](https://img.shields.io/github/v/release/Axildor/AX-Mushroom-Slider?style=flat-square)](https://github.com/Axildor/AX-Mushroom-Slider/releases)
+[![HACS Status](https://img.shields.io/badge/HACS-Custom-orange.svg?style=flat-square)](https://github.com/hacs/integration)
+[![Build](https://img.shields.io/github/actions/workflow/status/Axildor/AX-Mushroom-Slider/build.yml?branch=main&label=Build&style=flat-square)](https://github.com/Axildor/AX-Mushroom-Slider/actions/workflows/build.yml)
+[![Mushroom](https://img.shields.io/badge/mushroom-5.3.0-blue?style=flat-square)](https://github.com/piitaya/lovelace-mushroom)
+[![Buy me a tea](https://img.shields.io/badge/Buy_me_a_tea-☕-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/axildor)
 
-[![hacs][hacs-badge]][hacs-url]
-[![release][release-badge]][release-url]
-![downloads][downloads-badge]
-![build][build-badge]
-![mushroom][mushroom-badge]
+# 🍄 AX Mushroom Slider
 
 Sliders you can **grab anywhere and slide**.
 
-This is a fork of [Mushroom Cards][mushroom] for [Home Assistant][home-assistant] where the shared
-slider behaves like a physical fader instead of a jump-to-tap bar: touch down anywhere on the track, the value
-stays where it is, and moving your finger trims it. Built for wall tablets, phones and
-anyone who has ever tried to set a volume to 20% on a touch screen and got 100% instead.
+A fork of [Mushroom](https://github.com/piitaya/lovelace-mushroom) where the shared slider
+behaves like a physical fader instead of a jump-to-tap bar: touch down anywhere on the
+track, the value stays where it is, and moving your finger trims it. Built for wall
+tablets, phones, and anyone who has tried to set a volume to 20% on a touch screen and
+got 100% instead.
 
 Everything else is Mushroom, unchanged — same cards, same editors, same element names,
 same look.
 
 | | |
 |---|---|
-| **Base** | Mushroom 5.3.0 (upstream) |
-| **This release** | 5.3.0.1 |
+| **Base** | Mushroom 5.3.0 |
+| **This release** | 5.3.0.2 |
 | **Licence** | MIT, inherited from Mushroom |
-| **Install** | [HACS][hacs] custom repository, or manual (`mushroom.js`) |
+| **Install** | [HACS](https://hacs.xyz) custom repository, or manual (`mushroom.js`) |
 
 ---
 
-## What is different from Mushroom
+## Table of Contents
 
-Only the slider component. `src/shared/slider.ts` and three theme variables; the diff
-against upstream 5.3.0 is four files.
+- [What is different](#what-is-different)
+- [Installation](#installation)
+- [Tuning the slider](#tuning-the-slider)
+- [Usage](#usage)
+- [Versioning](#versioning)
+- [Development](#development)
+- [Troubleshooting](#troubleshooting)
+- [Credits](#credits)
+- [Support the Project](#-support-the-project)
+- [License](#license)
+
+---
+
+## What is different
+
+Only the slider component. `src/shared/slider.ts` and three theme variables — the whole
+diff against upstream 5.3.0 is four files.
 
 ### Hold and slide
 
@@ -43,9 +59,9 @@ against upstream 5.3.0 is four files.
   release event, so nothing snaps on lift.
 - **Both ends are always reachable.** The track that is left in the direction of travel
   is mapped onto the range that is left in that direction, so dragging to either end of
-  the track always lands on min or max — wherever the gesture started. With a fixed
-  rate anchored at the grab point, a drag started 40% along the track could only ever
-  reach 40% of the remaining range, which is what made a slider feel stuck.
+  the track always lands on min or max, wherever the gesture started. With a fixed rate
+  anchored at the grab point, a drag started 40% along the track could only ever reach
+  40% of the remaining range, which is what made a slider feel stuck.
 
 ### Fixes that came with it
 
@@ -54,14 +70,14 @@ against upstream 5.3.0 is four files.
   resolve to a descendant, whose box is not the track, and `clientWidth` is reported in
   unzoomed layout pixels — so any card using CSS `zoom` measured the ratio wrong by
   exactly the zoom factor.
-- **A bad measurement cannot teleport a slider.** One pointer move cannot cross more
-  than 60% of the range, and a track that cannot be measured (zero width, card hidden
+- **A bad measurement cannot teleport a slider.** One pointer move cannot cross more than
+  60% of the range, and a track that cannot be measured (zero width, card hidden
   mid-gesture) holds the last value instead of dividing by zero.
 
-### Behaviour that is deliberately unchanged
+### Deliberately unchanged
 
-Everything else: card layouts, editors, icons, colours, theme variables, all 18 cards
-and the template badge. If a Mushroom configuration works upstream, it works here.
+Card layouts, editors, icons, colours, theme variables, all 18 cards and the template
+badge. If a Mushroom configuration works upstream, it works here.
 
 ---
 
@@ -71,29 +87,26 @@ and the template badge. If a Mushroom configuration works upstream, it works her
 (`mushroom-light-card`, `mushroom-slider`, …) from the same `mushroom.js` filename, so it
 must not be installed alongside upstream Mushroom — one or the other, never both.
 
-### Prerequisite
+If upstream Mushroom is installed, remove it first: HACS → Mushroom → ⋮ → **Remove**. The
+dashboards are not touched, because the card types keep their names.
 
-Remove upstream Mushroom first if it is installed: HACS → Mushroom → ⋮ → **Remove**.
-Removing it unregisters the `mushroom.js` resource; the dashboards themselves are not
-touched, because the card types keep their names.
-
-### HACS (recommended)
+### HACS (Recommended)
 
 1. HACS → ⋮ (top right) → **Custom repositories**
-2. Repository: `https://github.com/Axildor/lovelace-mushroom-better-sliders-adis`
+2. Repository: `https://github.com/Axildor/AX-Mushroom-Slider`
 3. Category: **Dashboard** (Lovelace)
-4. Add, then open the new entry and **Download**
+4. Add it, open the new entry, **Download**
 
-[![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Axildor&repository=lovelace-mushroom-better-sliders-adis&category=plugin)
+[![Open your Home Assistant instance and add this repository to HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Axildor&repository=AX-Mushroom-Slider&category=plugin)
 
 ### Manual
 
-1. Download `mushroom.js` from the [latest release][release-url].
+1. Download `mushroom.js` from the [latest release](https://github.com/Axildor/AX-Mushroom-Slider/releases).
 2. Put it in `config/www/`.
 3. Add the resource:
    - **UI:** _Settings_ → _Dashboards_ → ⋮ → _Resources_ → _Add resource_ →
-     URL `/local/mushroom.js`, type **JavaScript module**. (Enable _Advanced Mode_ in
-     your user profile if the menu is hidden.)
+     URL `/local/mushroom.js`, type **JavaScript module**. (Enable _Advanced Mode_ in your
+     user profile if the menu is hidden.)
    - **YAML:**
      ```yaml
      resources:
@@ -103,8 +116,8 @@ touched, because the card types keep their names.
 
 ### Updating
 
-HACS → the repository → the ⋮ menu → **Redownload**. The version scheme is explained
-below; `5.3.0.2` sorts above `5.3.0.1`, so ordinary updates just work.
+HACS → the repository → ⋮ → **Redownload**. The version scheme is below; `5.3.0.2` sorts
+above `5.3.0.1`, so ordinary updates just work.
 
 ---
 
@@ -172,15 +185,19 @@ a card → pick one of the **Custom: Mushroom** entries.
 - 📦 [Update card](docs/cards/update.md)
 - 🧹 [Vacuum card](docs/cards/vacuum.md)
 
-Legacy, not in the picker but still usable: [Legacy Template card](docs/cards/legacy-template.md).
+Legacy, not in the picker but still usable:
+[Legacy Template card](docs/cards/legacy-template.md).
 
 A [template badge](docs/badges/template.md) is available on Home Assistant 2024.8 and
 later.
 
 ### Themes
 
-Mushroom works without a theme. [Mushroom Themes][mushroom-themes] is the usual
-companion; the [Home Assistant theme documentation][ha-theme-docs] covers the rest.
+Mushroom works without a theme. [Mushroom
+Themes](https://github.com/piitaya/lovelace-mushroom-themes) is the usual companion; the
+[Home Assistant theme
+documentation](https://www.home-assistant.io/integrations/frontend/#defining-themes)
+covers the rest.
 
 ---
 
@@ -208,8 +225,8 @@ npm run build      # dist/mushroom.js
 npm run start:hass # throwaway Home Assistant in docker on :8123
 ```
 
-`npm ci && npx tsc --noEmit && npm run build` is the same sequence CI runs, if you want
-to check a change before opening a PR.
+`npm ci && npx tsc --noEmit && npm run build` is the sequence CI runs, if you want to
+check a change before opening a PR.
 
 ---
 
@@ -219,8 +236,8 @@ to check a change before opening a PR.
 
 1. HACS → the repository → ⋮ → **Redownload**, and make sure the version shown is the one
    you expect.
-2. Hard-refresh the browser (the resource is cached hard): Ctrl/Cmd+Shift+R, or clear
-   site data for Home Assistant.
+2. Hard-refresh the browser (the resource is cached hard): Ctrl/Cmd+Shift+R, or clear site
+   data for Home Assistant.
 3. Confirm in the browser console that only one `mushroom.js` is loaded. Two copies — the
    fork and upstream — produce unpredictable card behaviour.
 
@@ -235,8 +252,9 @@ Check, in this order:
 
 ### My card-mod configuration doesn't work
 
-Card-mod support is best-effort in both this fork and upstream. Upstream's
-[state of card mod support][card-mod-issue] explains the constraints.
+Card-mod support is best-effort in both this fork and upstream. Upstream's [state of card
+mod support](https://github.com/piitaya/lovelace-mushroom/issues/1366) explains the
+constraints.
 
 ---
 
@@ -245,43 +263,35 @@ Card-mod support is best-effort in both this fork and upstream. Upstream's
 This project is a thin layer of changes on top of other people's work, and it would not
 exist without them.
 
-- **[Mushroom Cards][mushroom]** by [piitaya][piitaya] — the entire card collection, the
-  design language, the editors, the theme system. This fork is 5.3.0 plus one component.
-  If you find this useful, the support belongs upstream: [piitaya on
-  GitHub Sponsors][piitaya-sponsor].
-- **[lovelace-mushroom-better-sliders][phisch]** by [phischdev][phischdev] — the original
-  "hold and slide" idea for Mushroom sliders, which this fork grew out of.
-- Design inspiration: [7ahang's work][7ahang] on Behance and [UI Lovelace
-  Minimalist][ui-lovelace-minimalist].
-- Translations are upstream's — the language files ship unmodified from Mushroom.
+- **[Mushroom](https://github.com/piitaya/lovelace-mushroom)** by
+  [piitaya](https://github.com/piitaya) — the entire card collection, the design language,
+  the editors, the theme system. This fork is 5.3.0 plus one component. If you find this
+  useful, support belongs upstream too: [piitaya on GitHub
+  Sponsors](https://github.com/sponsors/piitaya).
+- **[lovelace-mushroom-better-sliders](https://github.com/phischdev/lovelace-mushroom-better-sliders)**
+  by [phischdev](https://github.com/phischdev) — the original "hold and slide" idea for
+  Mushroom sliders, which this fork grew out of.
+- Design inspiration: [7ahang's work](https://www.behance.net/gallery/88433905/Redesign-Smart-Home)
+  on Behance and [UI Lovelace
+  Minimalist](https://ui-lovelace-minimalist.github.io/UI/).
+- Translations ship unmodified from Mushroom.
 
-If something is broken in a card that is not a slider, [upstream's issue
-tracker][mushroom-issues] is the right place, not this one.
+If something is broken in a card that is not a slider,
+[upstream's issue tracker](https://github.com/piitaya/lovelace-mushroom/issues) is the
+right place, not this one.
 
 ---
 
-<!-- Badges -->
+## ☕ Support the Project
 
-[hacs-url]: https://github.com/Axildor/lovelace-mushroom-better-sliders-adis
-[hacs-badge]: https://img.shields.io/badge/hacs-custom-41BDF5.svg?style=flat-square
-[release-badge]: https://img.shields.io/github/v/release/Axildor/lovelace-mushroom-better-sliders-adis?style=flat-square
-[release-url]: https://github.com/Axildor/lovelace-mushroom-better-sliders-adis/releases
-[downloads-badge]: https://img.shields.io/github/downloads/Axildor/lovelace-mushroom-better-sliders-adis/total?style=flat-square
-[build-badge]: https://img.shields.io/github/actions/workflow/status/Axildor/lovelace-mushroom-better-sliders-adis/build.yml?branch=main&style=flat-square
-[mushroom-badge]: https://img.shields.io/badge/mushroom-5.3.0-blue?style=flat-square
+If AX Mushroom Slider saves you from one more accidental 100% volume, you can buy me a
+tea:
 
-<!-- References -->
+[![Buy me a tea](https://img.shields.io/badge/Buy_me_a_tea-☕-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/axildor)
 
-[mushroom]: https://github.com/piitaya/lovelace-mushroom
-[mushroom-issues]: https://github.com/piitaya/lovelace-mushroom/issues
-[mushroom-themes]: https://github.com/piitaya/lovelace-mushroom-themes
-[piitaya]: https://github.com/piitaya
-[piitaya-sponsor]: https://github.com/sponsors/piitaya
-[phisch]: https://github.com/phischdev/lovelace-mushroom-better-sliders
-[phischdev]: https://github.com/phischdev
-[ha-theme-docs]: https://www.home-assistant.io/integrations/frontend/#defining-themes
-[ui-lovelace-minimalist]: https://ui-lovelace-minimalist.github.io/UI/
-[hacs]: https://hacs.xyz
-[7ahang]: https://www.behance.net/gallery/88433905/Redesign-Smart-Home
-[home-assistant]: https://www.home-assistant.io/
-[card-mod-issue]: https://github.com/piitaya/lovelace-mushroom/issues/1366
+---
+
+## License
+
+MIT — inherited from [Mushroom](https://github.com/piitaya/lovelace-mushroom). See
+[LICENSE](LICENSE).
