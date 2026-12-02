@@ -16,19 +16,39 @@ export const DEFAULT_SLIDER_THRESHOLD = 10;
 
 /**
  * How far the value travels per unit of finger travel along the track.
- * 1 = 1:1 (a full sweep of the track moves the value across the whole range),
- * 0.8 = slightly finer than 1:1. Overridable per slider from card_mod with
- * `--slider-speed`.
+ * 1 = the track maps exactly onto what is left of the range, so a drag to either end of
+ * the track always lands on min or max. Below 1 is a precision mode: the value moves
+ * slower than the finger, at the cost of not being able to cross the whole span in a
+ * single gesture. Above 1 is faster than the finger.
  */
-export const DEFAULT_SLIDER_SPEED = 0.8;
+export const DEFAULT_SLIDER_SPEED = 1;
 
 /**
  * A single pointer move may never shift the value by more than this fraction of the
  * range. Guards against a bad measurement (zero-width track, hidden card, a stray
  * synthetic event) teleporting the value to max - which on a volume slider is loud.
- * Real drags produce a few percent per event, nowhere near this.
+ * The gesture is anchored to its start value, so a clipped move self-corrects on the
+ * next one; real drags are nowhere near this.
  */
 const MAX_STEP_FRACTION = 0.6;
+
+/** Floor for the remaining track when mapping, so an edge grab cannot divide by ~zero. */
+const MIN_TRACK_FRACTION = 0.02;
+
+/**
+ * Ceiling on the mapped rate, expressed as a multiple of the 1:1 rate. It equals
+ * `1 / MIN_TRACK_FRACTION`, which is the scale that maps a 2%-wide sliver of track onto
+ * the whole range: at that ceiling the remaining travel still covers the remaining
+ * range, so a drag can always reach min or max from wherever it started.
+ */
+const MAX_SCALE = 1 / MIN_TRACK_FRACTION;
+
+/**
+ * How often a drag may push a value change at the consumer while it is still moving.
+ * Home Assistant cards act on `change` (they call the service), so without this the
+ * entity - and therefore the volume or the bulb - only moves when you let go.
+ */
+const CHANGE_THROTTLE_MS = 130;
 
 const getCssNumber = (element: any, name: string, fallback: number): number => {
   if (!element) return fallback;
@@ -114,6 +134,9 @@ export class SliderItem extends LitElement {
 
   private gestureStartRatio: number = 0;
 
+  /** Timestamp of the last `change` pushed while a gesture was still moving. */
+  private _lastPreview: number = 0;
+
   valueToPercentage(value: number) {
     return (value - this.min) / (this.max - this.min);
   }
@@ -157,11 +180,30 @@ export class SliderItem extends LitElement {
     const ratio = getRatioFromEvent(e, this.slider);
     if (ratio === undefined) return undefined;
 
+    const startValue = this.gestureStartValue;
+    const deltaRatio = ratio - this.gestureStartRatio;
+    if (deltaRatio === 0) return this.clampToRange(startValue);
+
     const range = this.max - this.min;
     const speed = getSliderSpeed(this.slider);
+
+    // Map the track that is left in the direction of travel onto the range that is left
+    // in that direction, so dragging to either end of the track always lands on min or
+    // max, wherever the gesture started. Anchoring a fixed rate at the grab point
+    // instead is what made a drag started at 40% of the track stop at 40% of the way up
+    // the range.
+    let scale: number;
+    if (deltaRatio > 0) {
+      const trackLeft = Math.max(1 - this.gestureStartRatio, MIN_TRACK_FRACTION);
+      scale = Math.max(this.max - startValue, 0) / trackLeft;
+    } else {
+      const trackLeft = Math.max(this.gestureStartRatio, MIN_TRACK_FRACTION);
+      scale = Math.max(startValue - this.min, 0) / trackLeft;
+    }
+    scale = Math.min(scale, range * MAX_SCALE);
+
     const current = this.value ?? this.min;
-    let next =
-      this.gestureStartValue + range * (ratio - this.gestureStartRatio) * speed;
+    let next = startValue + deltaRatio * scale * speed;
 
     // No single move may cross more than MAX_STEP_FRACTION of the range.
     const guard = range * MAX_STEP_FRACTION;
@@ -169,6 +211,20 @@ export class SliderItem extends LitElement {
     if (next < current - guard) next = current - guard;
 
     return this.clampToRange(next);
+  }
+
+  /** Push the value at the consumer while the gesture is still moving. */
+  private previewValue(value: number): void {
+    const now = Date.now();
+    if (now - this._lastPreview < CHANGE_THROTTLE_MS) return;
+    this._lastPreview = now;
+    this.dispatchEvent(
+      new CustomEvent("change", {
+        detail: {
+          value: Math.round(value / this.step) * this.step,
+        },
+      })
+    );
   }
 
   setupListeners() {
@@ -196,6 +252,8 @@ export class SliderItem extends LitElement {
         this.gestureStartRatio =
           getRatioFromEvent(e, this.slider) ??
           this.valueToPercentage(this.gestureStartValue);
+        // First move of the gesture always pushes a change, however recent the last one.
+        this._lastPreview = 0;
       });
       this._mc.on("pancancel", () => {
         this.controlled = false;
@@ -225,6 +283,9 @@ export class SliderItem extends LitElement {
             },
           })
         );
+        // Cards act on `change`, not on `current-change`, so the throttled change is
+        // what actually moves the volume or the bulb while the finger is still down.
+        this.previewValue(next);
       });
       this._mc.on("panend", () => {
         this.controlled = false;
