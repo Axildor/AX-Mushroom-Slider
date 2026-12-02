@@ -8,8 +8,8 @@
 
 Sliders you can **grab anywhere and slide**.
 
-This is a fork of [Mushroom Cards][mushroom] where the shared slider behaves like a
-physical fader instead of a jump-to-tap bar: touch down anywhere on the track, the value
+This is a fork of [Mushroom Cards][mushroom] for [Home Assistant][home-assistant] where the shared
+slider behaves like a physical fader instead of a jump-to-tap bar: touch down anywhere on the track, the value
 stays where it is, and moving your finger trims it. Built for wall tablets, phones and
 anyone who has ever tried to set a volume to 20% on a touch screen and got 100% instead.
 
@@ -281,6 +281,7 @@ tracker][mushroom-issues] is the right place, not this one.
 [phischdev]: https://github.com/phischdev
 [ha-theme-docs]: https://www.home-assistant.io/integrations/frontend/#defining-themes
 [ui-lovelace-minimalist]: https://ui-lovelace-minimalist.github.io/UI/
+[hacs]: https://hacs.xyz
 [7ahang]: https://www.behance.net/gallery/88433905/Redesign-Smart-Home
 [home-assistant]: https://www.home-assistant.io/
 [card-mod-issue]: https://github.com/piitaya/lovelace-mushroom/issues/1366
